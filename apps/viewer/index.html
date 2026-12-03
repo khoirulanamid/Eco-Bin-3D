@@ -12,7 +12,7 @@
     <div class="wrap">
       <header class="top">
         <h1>Eco Bin 3D — Model Rakit Talang V</h1>
-        <p>Model 3D lengkap tempat sampah pemilah otomatis, kini diperjelas: label nama menempel di tiap bagian, kotak sampah bisa dibuat <b>tembus pandang</b> supaya tumpukan sampah dan sensor HC-SR04 di dalamnya kelihatan, dan servo MG90S digambar di ujung poros talang — lengkap dengan kopling, penunjuk sudut 45°/90°/135°, dan braketnya — supaya letak dan cara kerjanya langsung terbaca. Putar modelnya, bongkar susunannya, lalu coba simulasinya.</p>
+        <p>Model 3D lengkap tempat sampah pemilah otomatis, kini diperjelas: label nama menempel di tiap bagian, kotak sampah bisa dibuat <b>tembus pandang</b> supaya tumpukan sampah dan sensor HC-SR04 di dalamnya kelihatan, dan servo MG90S digambar di ujung poros talang — lengkap dengan kopling, penunjuk sudut 45°/90°/135°, dan braketnya — supaya letak dan cara kerjanya langsung terbaca. Ada dua pilihan desain kotak: <b>2 kotak terpisah</b> atau <b>1 kotak yang disekat di tengah</b> (kiri organik, kanan anorganik). Putar modelnya, bongkar susunannya, lalu coba simulasinya.</p>
       </header>
 
       <div class="layout">
@@ -31,6 +31,12 @@
             <button type="button" id="btnReset">Atur Ulang Kamera</button>
           </div>
 
+          <div class="controls view" role="group" aria-label="Pilih desain kotak sampah">
+            <span class="design-label">Desain kotak:</span>
+            <button type="button" id="btnDesign2" aria-pressed="true">2 Kotak</button>
+            <button type="button" id="btnDesign1" aria-pressed="false">1 Kotak (Sekat Tengah)</button>
+          </div>
+
           <div class="controls view" role="group" aria-label="Kontrol kejelasan tampilan">
             <button type="button" id="btnXray" aria-pressed="false">Lihat Isi Kotak (Tembus Pandang)</button>
             <button type="button" id="btnLabels" aria-pressed="true">Label Bagian: Nyala</button>
@@ -44,8 +50,8 @@
             <ol>
               <li>Sampah dijatuhkan ke <b>talang V</b> dan menyentuh <b>sensor kelembapan v1.2</b> yang terpasang di dasar talang.</li>
               <li>Arduino membaca nilai analog sensor: <b class="org">basah (nilai &lt; 600) → organik</b>, <b class="anorg">kering → anorganik</b>.</li>
-              <li><b>Servo MG90S</b> memiringkan talang — 45° ke kotak organik, 135° ke kotak anorganik — dan sampah meluncur masuk.</li>
-              <li>Talang kembali datar (90°). <b>HC-SR04</b> di tiap kotak menjaga kapasitas: jarak sampah ≤ 5 cm berarti PENUH, ditampilkan di LCD.</li>
+              <li><b>Servo MG90S</b> memiringkan talang — 45° ke ruang organik, 135° ke ruang anorganik — dan sampah meluncur masuk (ke kotaknya masing-masing, atau ke ruang kiri/kanan kalau pakai desain 1 kotak bersekat).</li>
+              <li>Talang kembali datar (90°). <b>HC-SR04</b> di tiap kotak/ruang menjaga kapasitas: jarak sampah ≤ 5 cm berarti PENUH, ditampilkan di LCD.</li>
             </ol>
           </section>
 
@@ -68,7 +74,7 @@
 
           <section class="detail" aria-label="Isi kotak sampah">
             <h2>Di dalam kotak sampah ada apa?</h2>
-            <p>Tekan tombol <b>“Lihat Isi Kotak (Tembus Pandang)”</b>: dinding kedua kotak jadi transparan sehingga isinya kelihatan tanpa membuka model. Di dalamnya ada:</p>
+            <p>Tekan tombol <b>“Lihat Isi Kotak (Tembus Pandang)”</b>: dinding kotak jadi transparan sehingga isinya kelihatan tanpa membuka model. Di dalam kotak — atau tiap ruang, kalau pakai desain 1 kotak bersekat — ada:</p>
             <ul>
               <li><b>Kantong plastik hitam</b> melapisi dinding dalam, menjuntai di bibir atas kotak.</li>
               <li><b>Tumpukan sampah</b> — di kotak organik: sisa makanan, kulit pisang, dan daun; di kotak anorganik: botol plastik, kaleng, dan kertas kusut.</li>
@@ -91,7 +97,7 @@
         </aside>
       </div>
 
-      <footer>Model ini gambar konsep interaktif untuk membantu perakitan — ukuran dan posisi disesuaikan dengan rancangan Eco Bin (2 kotak, 1 servo, sensor kelembapan kapasitif v1.2). Sebelum demo, kalibrasi ambang basah/kering lewat Serial Monitor: catat nilai talang kosong, sampah kering, dan sampah basah, lalu sesuaikan AMBANG_HADIR dan AMBANG_BASAH di kode Arduino.</footer>
+      <footer>Model ini gambar konsep interaktif untuk membantu perakitan — ukuran dan posisi disesuaikan dengan rancangan Eco Bin (2 kotak atau 1 kotak bersekat, 1 servo, sensor kelembapan kapasitif v1.2). Sebelum demo, kalibrasi ambang basah/kering lewat Serial Monitor: catat nilai talang kosong, sampah kering, dan sampah basah, lalu sesuaikan AMBANG_HADIR dan AMBANG_BASAH di kode Arduino.</footer>
     </div>
 
     <script src="vendor/three.min.js"></script>
