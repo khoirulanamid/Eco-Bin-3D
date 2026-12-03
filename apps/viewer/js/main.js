@@ -11,7 +11,7 @@
         /* ---------- Data komponen ---------- */
         var PARTS = [
           { id:'talang', no:'01', name:'Talang V', price:'buat sendiri',
-            desc:'Pemilah mekanis pengganti segitiga: dua lembar akrilik/plastik tebal membentuk huruf V, sampah terkumpul di tengah dan tidak lari ke samping. Berputar pada poros di tengahnya, digerakkan 1 servo saja.',
+            desc:'Pemilah mekanis pengganti segitiga: dua lembar akrilik/plastik tebal membentuk huruf V, sampah terkumpul di tengah dan tidak lari ke samping. Berputar pada poros di tengahnya, digerakkan 1 servo saja. Ini mekanisme bawaan; ada 4 pilihan lain di bawah (Papan Datar, Corong Putar, Lengan Pendorong, Pintu Ayun Ganda) — pilih lewat tombol “Mekanisme pemilah”.',
             wire:'<b>Poros:</b> baut/as besi di tengah talang · <b>Posisi servo:</b> datar 90°, organik 45°, anorganik 135°' },
           { id:'lembap', no:'02', name:'Sensor Kelembapan v1.2', price:'Rp8.500–15.600',
             desc:'Sensor kelembapan kapasitif yang dipasang di dasar talang V. Sampah harus menyentuh permukaannya: sampah basah (sisa makanan, kulit buah) terbaca organik, sampah kering terbaca anorganik. Tidak karatan karena permukaan probe tertutup.',
@@ -41,8 +41,20 @@
             desc:'Papan distribusi daya dan sinyal: rel 5V/GND untuk servo dan sensor-sensor, plus kabel jumper ke pin-pin Arduino sesuai daftar kabel di tiap komponen.',
             wire:'Samakan semua <b>GND</b> (common ground) supaya bacaan sensor stabil' },
           { id:'bin1', no:'11', name:'Kotak Tunggal Bersekat', price:'wadah',
-            desc:'Satu kotak sampah saja, disekat di tengah jadi dua ruang: kiri ORGANIK (hijau) untuk sampah basah, kanan ANORGANIK (kuning) untuk sampah kering. Talang V tetap memiringkan sampah ke ruang yang tepat, dan tiap ruang punya sensor HC-SR04 sendiri untuk memantau kepenuhan. Lebih ringkas dari 2 kotak terpisah karena cuma butuh 1 wadah. Pilih desain ini lewat tombol “1 Kotak (Sekat Tengah)”.',
-            wire:'<b>HC-SR04 kiri (organik):</b> Trig pin 9 · Echo pin 10 · <b>HC-SR04 kanan (anorganik):</b> Trig pin 11 · Echo pin 12' }
+            desc:'Satu kotak sampah saja, disekat di tengah jadi dua ruang: kiri ORGANIK (hijau) untuk sampah basah, kanan ANORGANIK (kuning) untuk sampah kering. Pemilah (bawaan: Talang V) mengarahkan sampah ke ruang yang tepat, dan tiap ruang punya sensor HC-SR04 sendiri untuk memantau kepenuhan. Lebih ringkas dari 2 kotak terpisah karena cuma butuh 1 wadah. Pilih desain ini lewat tombol “1 Kotak (Sekat Tengah)”.',
+            wire:'<b>HC-SR04 kiri (organik):</b> Trig pin 9 · Echo pin 10 · <b>HC-SR04 kanan (anorganik):</b> Trig pin 11 · Echo pin 12' },
+          { id:'papan', no:'12', name:'Papan Datar', price:'buat sendiri',
+            desc:'Pelat datar yang berporos di tengah seperti jungkat-jungkit. Servo memiringkannya 45° ke kiri/kanan, sampah meluncur turun ke kotak. Paling sederhana dan paling mirip Talang V, hanya pelatnya datar bukan V — jadi sampah lebih mudah lari ke samping. Sensor kelembapan menempel di permukaan papan.',
+            wire:'<b>Servo:</b> pin 6 · <b>Sensor AOUT:</b> A0 · <b>Sudut:</b> datar 90°, organik 45°, anorganik 135°' },
+          { id:'corong', no:'13', name:'Corong Putar', price:'buat sendiri',
+            desc:'Corong kerucut yang diam di atas kotak; moncong pendek di bawah corong berputar/miring kiri-kanan digerakkan servo. Sampah masuk corong, moncong mengarah ke ruang yang tepat, sampah keluar lewat moncong. Corong menahan sampah supaya tidak muncrat ke samping, tapi moncongnya sempit sehingga sampah besar bisa nyangkut.',
+            wire:'<b>Servo moncong:</b> pin 6 · <b>Sensor di dalam corong:</b> A0' },
+          { id:'pendorong', no:'14', name:'Lengan Pendorong', price:'buat sendiri',
+            desc:'Platform datar yang tetap diam + bilah pendorong vertikal yang menyapu di atas platform seperti wiper, digerakkan servo. Sampah diam di platform, bilah menyapu dan mendorong sampah jatuh ke kiri/kanan. Platform tidak miring jadi tidak ada bagian yang bergerak naik-turun, tapi butuh ruang sapu yang lebar.',
+            wire:'<b>Servo bilah:</b> pin 6 · <b>Sensor di permukaan platform:</b> A0' },
+          { id:'pintu', no:'15', name:'Pintu Ayun Ganda', price:'buat sendiri',
+            desc:'Platform berupa dua pintu jebakan (kiri dan kanan), masing-masing berengsel di tepi luar. Sampah diam di atas pintu tertutup; pintu yang sesuai berayun ke bawah 90°, sampah jatuh lurus ke bawah lewat bukaan ke kotak. Jatuhnya paling tepat (lurus ke bawah), tapi butuh 2 servo (satu per pintu) dan sampah harus pas di tengah.',
+            wire:'<b>Servo pintu kiri:</b> pin 6 · <b>Servo pintu kanan:</b> pin 7 · <b>Sensor di pintu:</b> A0' }
         ];
 
         /* ---------- Bangun daftar komponen ---------- */
@@ -675,32 +687,40 @@
         registerPart('talang', talangG, new THREE.Vector3(0, 1.35, 0));
         var TALANG_DATAR = 0, TALANG_ORG = 0.62, TALANG_ANORG = -0.62;
 
-        /* ===== Sensor kelembapan di dasar talang ===== */
-        var lembapG = new THREE.Group();
-        var probe = box(0.34, 0.05, 0.95, mat(0x14532a, 0.45, 0.1), 0, 0, 0, lembapG);
-        // jalur elektroda kapasitif: garis-garis sisir emas di permukaan probe
-        for (var ei=0; ei<7; ei++){
-          box(0.26, 0.012, 0.035, mat(0xd8b93a, 0.35, 0.7), 0, 0.032, -0.38 + ei*0.1, lembapG);
+        /* ===== Sensor kelembapan v1.2 (dibangun sekali, dipakai ulang tiap mekanisme) ===== */
+        function buildLembap(){
+          var g = new THREE.Group();
+          box(0.34, 0.05, 0.95, mat(0x14532a, 0.45, 0.1), 0, 0, 0, g);
+          // jalur elektroda kapasitif: garis-garis sisir emas di permukaan probe
+          for (var ei=0; ei<7; ei++){
+            box(0.26, 0.012, 0.035, mat(0xd8b93a, 0.35, 0.7), 0, 0.032, -0.38 + ei*0.1, g);
+          }
+          box(0.035, 0.012, 0.68, mat(0xd8b93a, 0.35, 0.7), -0.11, 0.032, -0.05, g);
+          box(0.035, 0.012, 0.68, mat(0xd8b93a, 0.35, 0.7), 0.11, 0.032, -0.05, g);
+          // garis batas celup + tulisan versi di PCB
+          box(0.34, 0.012, 0.02, mat(0xffffff, 0.6, 0), 0, 0.032, 0.18, g);
+          var lab = textPlate(['v1.2'], 0.26, 0.13, '#14532a', '#ffffff', null);
+          lab.rotation.x = -Math.PI/2; lab.position.set(0, 0.033, 0.32); g.add(lab);
+          box(0.34, 0.16, 0.3, mat(0x24282c, 0.5, 0.2), 0, 0.08, 0.62, g); // kepala konektor
+          // IC + komponen kecil di kepala sensor
+          box(0.12, 0.04, 0.12, mat(0x14161a, 0.45, 0.2), -0.06, 0.18, 0.58, g);
+          box(0.06, 0.03, 0.09, mat(0xc9ced4, 0.3, 0.85), 0.08, 0.175, 0.66, g);
+          box(0.045, 0.02, 0.045, mat(0xff3b30, 0.4, 0, { emissive:0xff3b30, emissiveIntensity:0.7 }), 0.09, 0.17, 0.52, g);
+          // 3 pin konektor JST (VCC GND AOUT)
+          [-0.08, 0, 0.08].forEach(function(x){
+            box(0.03, 0.03, 0.12, boltMat, x, 0.1, 0.82, g);
+          });
+          g.traverse(function(o){ o.userData.partId='lembap'; });
+          return g;
         }
-        box(0.035, 0.012, 0.68, mat(0xd8b93a, 0.35, 0.7), -0.11, 0.032, -0.05, lembapG);
-        box(0.035, 0.012, 0.68, mat(0xd8b93a, 0.35, 0.7), 0.11, 0.032, -0.05, lembapG);
-        // garis batas celup + tulisan versi di PCB
-        box(0.34, 0.012, 0.02, mat(0xffffff, 0.6, 0), 0, 0.032, 0.18, lembapG);
-        var lembapLab = textPlate(['v1.2'], 0.26, 0.13, '#14532a', '#ffffff', null);
-        lembapLab.rotation.x = -Math.PI/2; lembapLab.position.set(0, 0.033, 0.32); lembapG.add(lembapLab);
-        box(0.34, 0.16, 0.3, mat(0x24282c, 0.5, 0.2), 0, 0.08, 0.62, lembapG); // kepala konektor
-        // IC + komponen kecil di kepala sensor
-        box(0.12, 0.04, 0.12, mat(0x14161a, 0.45, 0.2), -0.06, 0.18, 0.58, lembapG);
-        box(0.06, 0.03, 0.09, mat(0xc9ced4, 0.3, 0.85), 0.08, 0.175, 0.66, lembapG);
-        var ledSensor = box(0.045, 0.02, 0.045, mat(0xff3b30, 0.4, 0, { emissive:0xff3b30, emissiveIntensity:0.7 }), 0.09, 0.17, 0.52, lembapG);
-        // 3 pin konektor JST (VCC GND AOUT)
-        [-0.08, 0, 0.08].forEach(function(x){
-          box(0.03, 0.03, 0.12, boltMat, x, 0.1, 0.82, lembapG);
-        });
+        // sensor tiap mekanisme (untuk klik/select + sorot): talang di sini, sisanya di grupnya masing-masing
+        var lembapBySorter = {};
+        /* Sensor kelembapan di dasar talang V */
+        var lembapG = buildLembap();
         lembapG.position.set(0.05, -0.1, 0);
         lembapG.rotation.z = 0.1;
         talangPivot.add(lembapG);
-        lembapG.traverse(function(o){ o.userData.partId='lembap'; });
+        lembapBySorter['talang'] = lembapG;
         // daftarkan manual untuk highlight/explode ringan (ikut talang, jadi offset kecil lokal tidak dipakai)
         partGroups['lembap'] = lembapG; partHome['lembap'] = lembapG.position.clone(); partOffset['lembap'] = new THREE.Vector3(0,0,0);
 
@@ -761,6 +781,222 @@
         grom.position.set(0.15, -0.32, -0.42); servoG.add(grom);
         servoG.position.set(0, 4.12, -1.52);
         registerPart('servo', servoG, new THREE.Vector3(0, 0.35, -1.1));
+
+        /* ===== 4 mekanisme pemilah lain (pilihan selain Talang V) =====
+           Tiap mekanisme grupnya sendiri, duduk di area yang sama (y=4.12,
+           di antara tiang rangka, lebar total ~1,5 supaya pas di atas kotak
+           kecil 2,4). Hanya satu yang tampil, dipilih lewat setSorter(). */
+
+        // servo mini untuk tiap mekanisme: badan kecil + rotor (cakram oranye
+        // + jarum) yang berputar seirama bagian yang digerakkannya.
+        // axis 'z' = poros mendatar (seperti servo talang), 'y' = poros tegak.
+        function makeMiniServo(axis){
+          var g = new THREE.Group();
+          var rotor = new THREE.Group();
+          box(0.42, 0.36, 0.3, mat(0x22262b, 0.45, 0.2), 0, 0, 0, g); // badan
+          box(0.5, 0.1, 0.32, mat(0x22262b, 0.45, 0.2), 0, 0.14, 0, g); // kuping mounting
+          var lab = textPlate(['MG90S'], 0.3, 0.12, '#b3541e', '#ffffff', null);
+          var flange = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 18), mat(0xe8641c, 0.5, 0.1));
+          flange.castShadow = true;
+          if (axis==='y'){
+            // poros tegak: cakram menghadap ke atas, jarum mendatar di atasnya
+            lab.rotation.x = -Math.PI/2; lab.position.set(0, 0.2, 0); g.add(lab);
+            flange.position.set(0, 0.21, 0);
+            box(0.04, 0.02, 0.26, mat(0xc22e2e, 0.5, 0.1), 0, 0.245, 0.08, rotor);
+          } else {
+            // poros mendatar: cakram menghadap ke depan (+z), jarum tegak di mukanya
+            lab.position.set(0, 0, 0.16); g.add(lab);
+            flange.rotation.x = Math.PI/2; flange.position.set(0, 0, 0.18);
+            box(0.04, 0.26, 0.02, mat(0xc22e2e, 0.5, 0.1), 0, 0.14, 0.21, rotor);
+          }
+          rotor.add(flange);
+          g.add(rotor);
+          return { group:g, rotor:rotor };
+        }
+
+        /* --- Papan Datar: pelat datar berporos di tengah (jungkat-jungkit) --- */
+        var papanG = new THREE.Group();
+        var papanPivot = new THREE.Group();
+        papanPivot.position.set(0, 4.12, 0);
+        var papanPlate = box(1.5, 0.05, 1.7, acrylic, 0, 0, 0, papanPivot); // pelat datar
+        papanPlate.castShadow = true;
+        // rel tepi depan-belakang supaya sampah tidak lari ke depan/belakang
+        [-0.82, 0.82].forEach(function(z){
+          box(1.5, 0.09, 0.05, trimMat, 0, 0.05, z, papanPivot);
+        });
+        // lis ujung kiri-kanan
+        [-0.72, 0.72].forEach(function(x){
+          box(0.06, 0.09, 1.74, trimMat, x, 0.05, 0, papanPivot);
+        });
+        // poros (masuk ke bantalan rangka, sama seperti talang)
+        var papanAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.0, 14), mat(0x3c4147, 0.3, 0.9));
+        papanAxle.rotation.x = Math.PI/2; papanPivot.add(papanAxle);
+        // sensor kelembapan di permukaan papan
+        var lembapPapan = buildLembap();
+        lembapPapan.position.set(0, 0.06, 0);
+        papanPivot.add(lembapPapan);
+        lembapBySorter['papan'] = lembapPapan;
+        papanG.add(papanPivot);
+        // servo mini di belakang poros papan (seporos, seperti servo talang)
+        var papanServo = makeMiniServo('z');
+        papanServo.group.position.set(0, 4.12, -1.35);
+        papanG.add(papanServo.group);
+        var papanRotor = papanServo.rotor;
+        var papanShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.35, 12), mat(0x3c4147, 0.3, 0.9));
+        papanShaft.rotation.x = Math.PI/2; papanShaft.position.set(0, 4.12, -1.18); papanG.add(papanShaft);
+        box(0.12, 0.08, 0.5, frameMat, 0, 3.9, -1.15, papanG); // braket servo ke tiang
+        registerPart('papan', papanG, new THREE.Vector3(0, 1.35, 0));
+        papanG.visible = false;
+
+        /* --- Corong Putar: corong kerucut diam + moncong miring --- */
+        var corongG = new THREE.Group();
+        // corong kerucut (atas lebar 1,5, bawah sempit), dinding tembus pandang
+        var funnel = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.75, 0.22, 0.9, 28, 1, true),
+          new THREE.MeshPhysicalMaterial({ color:0x9fc6e8, roughness:0.15, metalness:0, transparent:true, opacity:0.5, side:THREE.DoubleSide })
+        );
+        funnel.position.set(0, 4.57, 0); // alas kerucut di y=4.12, bibir atas di 5.02
+        funnel.castShadow = true;
+        corongG.add(funnel);
+        // bibir atas corong (cincin penguat)
+        var funnelRim = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.035, 10, 32), mat(0x8f979e, 0.3, 0.85));
+        funnelRim.rotation.x = Math.PI/2; funnelRim.position.set(0, 5.02, 0); corongG.add(funnelRim);
+        // cincin penjepit leher + 2 lengan penahan ke tiang rangka
+        var neckRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.03, 8, 24), mat(0x5b636b, 0.4, 0.7));
+        neckRing.rotation.x = Math.PI/2; neckRing.position.set(0, 4.15, 0); corongG.add(neckRing);
+        [-0.62, 0.62].forEach(function(z){
+          box(0.08, 0.08, 0.65, frameMat, 0, 4.15, z, corongG);
+        });
+        // moncong (penyalur) di bawah corong, berporos di leher
+        var spoutPivot = new THREE.Group();
+        spoutPivot.position.set(0, 4.12, 0);
+        var spout = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.19, 0.15, 0.75, 20, 1, true),
+          new THREE.MeshPhysicalMaterial({ color:0x9fc6e8, roughness:0.2, metalness:0, transparent:true, opacity:0.55, side:THREE.DoubleSide })
+        );
+        spout.position.set(0, -0.38, 0); spout.castShadow = true; spoutPivot.add(spout);
+        // cincin di ujung moncong
+        var spoutRim = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.025, 8, 20), mat(0x8f979e, 0.3, 0.85));
+        spoutRim.rotation.x = Math.PI/2; spoutRim.position.set(0, -0.75, 0); spoutPivot.add(spoutRim);
+        // poros moncong (mendatar, seporos servo mini)
+        var spoutAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.9, 12), mat(0x3c4147, 0.3, 0.9));
+        spoutAxle.rotation.x = Math.PI/2; spoutPivot.add(spoutAxle);
+        corongG.add(spoutPivot);
+        // servo mini di belakang poros moncong
+        var corongServo = makeMiniServo('z');
+        corongServo.group.position.set(0, 4.12, -1.3);
+        corongG.add(corongServo.group);
+        var spoutRotor = corongServo.rotor;
+        var spoutShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.4, 12), mat(0x3c4147, 0.3, 0.9));
+        spoutShaft.rotation.x = Math.PI/2; spoutShaft.position.set(0, 4.12, -1.12); corongG.add(spoutShaft);
+        box(0.12, 0.08, 0.5, frameMat, 0, 3.9, -1.12, corongG); // braket servo ke tiang
+        // sensor kelembapan di dinding dalam corong (miring mengikuti dinding)
+        var lembapCorong = buildLembap();
+        lembapCorong.position.set(0.42, 4.55, 0);
+        lembapCorong.rotation.z = -1.0;
+        corongG.add(lembapCorong);
+        lembapBySorter['corong'] = lembapCorong;
+        registerPart('corong', corongG, new THREE.Vector3(0, 1.35, 0));
+        corongG.visible = false;
+
+        /* --- Lengan Pendorong: platform tetap + bilah penyapu (wiper) --- */
+        var pendorongG = new THREE.Group();
+        // platform datar tetap (tidak miring)
+        var platDorong = box(1.5, 0.06, 1.7, mat(0x8a94a0, 0.4, 0.6), 0, 4.12, 0, pendorongG);
+        platDorong.castShadow = true;
+        // rel tepi depan-belakang
+        [-0.82, 0.82].forEach(function(z){
+          box(1.5, 0.09, 0.05, trimMat, 0, 4.18, z, pendorongG);
+        });
+        // braket penahan platform ke tiang rangka (depan-belakang)
+        [-0.9, 0.9].forEach(function(z){
+          box(0.5, 0.08, 0.14, frameMat, 0, 4.05, z, pendorongG);
+        });
+        // servo mini di bawah tengah platform (poros tegak) + pelat dudukan
+        box(0.5, 0.05, 0.5, frameMat, 0, 4.05, 0, pendorongG);
+        var dorongServo = makeMiniServo('y');
+        dorongServo.group.position.set(0, 3.82, 0);
+        pendorongG.add(dorongServo.group);
+        var wiperRotor = dorongServo.rotor;
+        // poros tegak dari servo ke bilah (menembus platform)
+        var wiperShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.5, 12), mat(0x3c4147, 0.3, 0.9));
+        wiperShaft.position.set(0, 4.05, 0); pendorongG.add(wiperShaft);
+        // bilah penyapu: pelat tegak di atas platform, berporos di tengah;
+        // bawahnya 0,09 di atas platform supaya lewat di atas sensor
+        var wiperPivot = new THREE.Group();
+        wiperPivot.position.set(0, 4.15, 0);
+        var blade = box(0.05, 0.42, 1.5, mat(0x2e7d4f, 0.5, 0.1), 0, 0.3, 0, wiperPivot);
+        blade.castShadow = true;
+        pendorongG.add(wiperPivot);
+        // sensor kelembapan di permukaan platform
+        var lembapDorong = buildLembap();
+        lembapDorong.position.set(0, 4.18, 0);
+        pendorongG.add(lembapDorong);
+        lembapBySorter['pendorong'] = lembapDorong;
+        registerPart('pendorong', pendorongG, new THREE.Vector3(0, 1.35, 0));
+        pendorongG.visible = false;
+
+        /* --- Pintu Ayun Ganda: dua pintu jebakan berengsel di tepi luar --- */
+        var pintuG = new THREE.Group();
+        // rangka persegi penahan pintu (bingkai)
+        [-0.78, 0.78].forEach(function(x){
+          box(0.06, 0.08, 1.74, frameMat, x, 4.12, 0, pintuG);
+        });
+        [-0.86, 0.86].forEach(function(z){
+          box(1.62, 0.08, 0.06, frameMat, 0, 4.12, z, pintuG);
+        });
+        // braket rangka ke tiang
+        [-0.9, 0.9].forEach(function(z){
+          box(0.5, 0.08, 0.14, frameMat, 0, 4.05, z, pintuG);
+        });
+        // pintu kiri (engsel di tepi luar x=-0.75), pintu kanan (engsel x=+0.75)
+        var doorLPivot = new THREE.Group();
+        doorLPivot.position.set(-0.75, 4.12, 0);
+        var doorL = box(0.72, 0.05, 1.7, acrylic, 0.36, 0, 0, doorLPivot);
+        doorL.castShadow = true;
+        [-0.82, 0.82].forEach(function(z){
+          box(0.72, 0.07, 0.05, trimMat, 0.36, 0.04, z, doorLPivot);
+        });
+        pintuG.add(doorLPivot);
+        var doorRPivot = new THREE.Group();
+        doorRPivot.position.set(0.75, 4.12, 0);
+        var doorR = box(0.72, 0.05, 1.7, acrylic, -0.36, 0, 0, doorRPivot);
+        doorR.castShadow = true;
+        [-0.82, 0.82].forEach(function(z){
+          box(0.72, 0.07, 0.05, trimMat, -0.36, 0.04, z, doorRPivot);
+        });
+        pintuG.add(doorRPivot);
+        // engsel tiap pintu (silinder di tepi luar, sepanjang pintu)
+        [-0.75, 0.75].forEach(function(x){
+          var hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 12), mat(0x3c4147, 0.3, 0.9));
+          hinge.rotation.x = Math.PI/2; hinge.position.set(x, 4.12, 0); pintuG.add(hinge);
+        });
+        // servo mini tiap pintu (seporos engsel, di belakang, nempel rel belakang)
+        var doorLServo = makeMiniServo('z');
+        doorLServo.group.position.set(-0.75, 4.12, -1.05);
+        pintuG.add(doorLServo.group);
+        var doorLRotor = doorLServo.rotor;
+        var doorRServo = makeMiniServo('z');
+        doorRServo.group.position.set(0.75, 4.12, -1.05);
+        pintuG.add(doorRServo.group);
+        var doorRRotor = doorRServo.rotor;
+        // poros penghubung servo -> engsel
+        [-0.75, 0.75].forEach(function(x){
+          var ds = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.25, 10), mat(0x3c4147, 0.3, 0.9));
+          ds.rotation.x = Math.PI/2; ds.position.set(x, 4.12, -0.95); pintuG.add(ds);
+        });
+        // sensor kelembapan di pintu kiri (ikut berayun saat pintu kiri membuka)
+        var lembapPintu = buildLembap();
+        lembapPintu.position.set(0.36, 0.06, 0);
+        doorLPivot.add(lembapPintu);
+        lembapBySorter['pintu'] = lembapPintu;
+        registerPart('pintu', pintuG, new THREE.Vector3(0, 1.35, 0));
+        pintuG.visible = false;
+
+        /* Peta mekanisme + tinggi diam sampah tiap mekanisme (pusat sampah di atas permukaan) */
+        var sorters = { talang: talangG, papan: papanG, corong: corongG, pendorong: pendorongG, pintu: pintuG };
+        var SORTER_REST_Y = { talang: 4.22, papan: 4.44, corong: 4.55, pendorong: 4.44, pintu: 4.44 };
+        var sorter = 'talang'; // mekanisme aktif bawaan
 
         /* ===== Arduino Uno ===== */
         var ardG = new THREE.Group();
@@ -979,9 +1215,35 @@
           labelGroup.add(line);
           return { sp:sp, line:line };
         }
-        addLabel('TALANG V', '#53b7e8', [0, 5.75, 0.3], [0, 4.55, 0]);
-        addLabel('Sensor Lembap v1.2', '#37d67a', [2.35, 5.15, 0.7], [0.1, 4.15, 0]);
-        addLabel('SERVO MG90S', '#e8641c', [-1.15, 5.35, -2.3], [0, 4.12, -1.55]);
+        /* label nama mekanisme: satu per mekanisme, hanya yang aktif yang tampil */
+        var lblSorter = {
+          talang: addLabel('TALANG V', '#53b7e8', [0, 5.75, 0.3], [0, 4.55, 0]),
+          papan: addLabel('PAPAN DATAR', '#53b7e8', [0, 5.75, 0.3], [0, 4.55, 0]),
+          corong: addLabel('CORONG PUTAR', '#53b7e8', [0, 5.75, 0.3], [0, 4.55, 0]),
+          pendorong: addLabel('LENGAN PENDORONG', '#53b7e8', [0, 5.75, 0.3], [0, 4.55, 0]),
+          pintu: addLabel('PINTU AYUN', '#53b7e8', [0, 5.75, 0.3], [0, 4.55, 0])
+        };
+        var lblLembap = addLabel('Sensor Lembap v1.2', '#37d67a', [2.35, 5.15, 0.7], [0.1, 4.15, 0]);
+        var lblServo = addLabel('SERVO MG90S', '#e8641c', [-1.15, 5.35, -2.3], [0, 4.12, -1.55]);
+        /* target label sensor tiap mekanisme (sensornya pindah tempat) */
+        var SORTER_SENSOR_TARGET = {
+          talang: [0.1, 4.15, 0], papan: [0, 4.2, 0], corong: [0.42, 4.55, 0],
+          pendorong: [0, 4.2, 0], pintu: [-0.39, 4.18, 0]
+        };
+        function moveSorterLabels(){
+          for (var k in lblSorter){
+            var on = k===sorter;
+            lblSorter[k].sp.visible = on;
+            lblSorter[k].line.visible = on;
+          }
+          lblServo.sp.visible = sorter==='talang';
+          lblServo.line.visible = sorter==='talang';
+          var tp = SORTER_SENSOR_TARGET[sorter] || SORTER_SENSOR_TARGET.talang;
+          var pa = lblLembap.line.geometry.attributes.position;
+          pa.setXYZ(1, tp[0], tp[1], tp[2]);
+          pa.needsUpdate = true;
+        }
+        moveSorterLabels();
         var lblOrg = addLabel('ORGANIK', '#2e9e5b', [-1.62, 3.75, 0.9], [-1.62, 2.7, 0.3]);
         var lblAnorg = addLabel('ANORGANIK', '#d9a514', [1.72, 3.75, 0.9], [1.62, 2.7, 0.3]);
         var lblHcsr = addLabel('HC-SR04 Sensor Penuh', '#53b7e8', [2.5, 3.35, 1.0], [1.62, 2.62, 0.72]);
@@ -1004,6 +1266,69 @@
         }
         addLabel('ARDUINO UNO', '#0f6f8f', [2.9, 1.35, 1.9], [2.15, 0.45, 1.28]);
         addLabel('LCD 16x2', '#79c7d4', [-1.35, 1.6, 2.5], [0, 0.95, 1.95]);
+
+        /* ---------- Pilih mekanisme pemilah ---------- */
+        var btnSorterTalang = document.getElementById('btnSorterTalang');
+        var btnSorterPapan = document.getElementById('btnSorterPapan');
+        var btnSorterCorong = document.getElementById('btnSorterCorong');
+        var btnSorterPendorong = document.getElementById('btnSorterPendorong');
+        var btnSorterPintu = document.getElementById('btnSorterPintu');
+        var sorterBtns = { talang: btnSorterTalang, papan: btnSorterPapan, corong: btnSorterCorong, pendorong: btnSorterPendorong, pintu: btnSorterPintu };
+        /* langkah cara kerja per mekanisme (ditulis ke daftar di halaman) */
+        var flowList = document.getElementById('flowList');
+        var FLOW_STEPS = {
+          talang: [
+            'Sampah dijatuhkan ke <b>talang V</b> dan menyentuh <b>sensor kelembapan v1.2</b> yang terpasang di dasar talang.',
+            'Arduino membaca nilai analog sensor: <b class="org">basah (nilai &lt; 600) → organik</b>, <b class="anorg">kering → anorganik</b>.',
+            '<b>Servo MG90S</b> memiringkan talang — 45° ke ruang organik, 135° ke ruang anorganik — dan sampah meluncur masuk (ke kotaknya masing-masing, atau ke ruang kiri/kanan kalau pakai desain 1 kotak bersekat).',
+            'Talang kembali datar (90°). <b>HC-SR04</b> di tiap kotak/ruang menjaga kapasitas: jarak sampah ≤ 5 cm berarti PENUH, ditampilkan di LCD.'
+          ],
+          papan: [
+            'Sampah dijatuhkan ke <b>papan datar</b> dan menyentuh <b>sensor kelembapan v1.2</b> di permukaan papan.',
+            'Arduino membaca nilai analog sensor: <b class="org">basah (nilai &lt; 600) → organik</b>, <b class="anorg">kering → anorganik</b>.',
+            '<b>Servo MG90S</b> memiringkan papan seperti jungkat-jungkit — 45° ke ruang organik, 135° ke ruang anorganik — dan sampah meluncur turun ke kotak (pelat datar, jadi sampah bisa lari ke samping).',
+            'Papan kembali datar (90°). <b>HC-SR04</b> di tiap kotak/ruang menjaga kapasitas: jarak sampah ≤ 5 cm berarti PENUH, ditampilkan di LCD.'
+          ],
+          corong: [
+            'Sampah dijatuhkan ke <b>corong kerucut</b> dan menyentuh <b>sensor kelembapan v1.2</b> di dinding dalam corong.',
+            'Arduino membaca nilai analog sensor: <b class="org">basah (nilai &lt; 600) → organik</b>, <b class="anorg">kering → anorganik</b>.',
+            '<b>Servo MG90S</b> memiringkan <b>moncong</b> di bawah corong ke kiri/kanan — moncong mengarah ke ruang organik atau anorganik — dan sampah keluar lewat moncong ke kotak.',
+            'Moncong kembali tegak. <b>HC-SR04</b> di tiap kotak/ruang menjaga kapasitas: jarak sampah ≤ 5 cm berarti PENUH, ditampilkan di LCD.'
+          ],
+          pendorong: [
+            'Sampah dijatuhkan ke <b>platform datar</b> dan menyentuh <b>sensor kelembapan v1.2</b> di permukaan platform.',
+            'Arduino membaca nilai analog sensor: <b class="org">basah (nilai &lt; 600) → organik</b>, <b class="anorg">kering → anorganik</b>.',
+            '<b>Servo MG90S</b> memutar <b>bilah pendorong</b> seperti wiper — bilah menyapu dan mendorong sampah jatuh ke kiri (organik) atau ke kanan (anorganik). Platformnya sendiri tidak miring.',
+            'Bilah kembali ke tengah. <b>HC-SR04</b> di tiap kotak/ruang menjaga kapasitas: jarak sampah ≤ 5 cm berarti PENUH, ditampilkan di LCD.'
+          ],
+          pintu: [
+            'Sampah dijatuhkan ke <b>dua pintu jebakan</b> yang tertutup dan menyentuh <b>sensor kelembapan v1.2</b> di pintu kiri.',
+            'Arduino membaca nilai analog sensor: <b class="org">basah (nilai &lt; 600) → organik</b>, <b class="anorg">kering → anorganik</b>.',
+            '<b>Servo MG90S</b> membuka pintu yang sesuai — pintu kiri berayun ke bawah untuk organik, pintu kanan untuk anorganik — dan sampah jatuh lurus ke bawah lewat bukaan ke kotak.',
+            'Pintu menutup kembali. <b>HC-SR04</b> di tiap kotak/ruang menjaga kapasitas: jarak sampah ≤ 5 cm berarti PENUH, ditampilkan di LCD.'
+          ]
+        };
+        function updateFlow(){
+          if (!flowList || !FLOW_STEPS[sorter]) return;
+          flowList.innerHTML = FLOW_STEPS[sorter].map(function(s){ return '<li>'+s+'</li>'; }).join('');
+        }
+        function setSorter(name){
+          if (!sorters[name]) return;
+          sorter = name;
+          for (var k in sorters) sorters[k].visible = (k===name);
+          if (typeof servoG !== 'undefined' && servoG) servoG.visible = (name==='talang');
+          for (var b in sorterBtns) if (sorterBtns[b]) sorterBtns[b].setAttribute('aria-pressed', b===name ? 'true' : 'false');
+          if (typeof moveSorterLabels === 'function') moveSorterLabels();
+          updateFlow();
+          // kalau info panel sedang menampilkan mekanisme lain, ganti ke yang aktif
+          if (typeof selectPart === 'function' && typeof selectedId !== 'undefined' && selectedId && sorters[selectedId] && selectedId!==name) selectPart(name, false);
+        }
+        if (btnSorterTalang) btnSorterTalang.addEventListener('click', function(){ setSorter('talang'); });
+        if (btnSorterPapan) btnSorterPapan.addEventListener('click', function(){ setSorter('papan'); });
+        if (btnSorterCorong) btnSorterCorong.addEventListener('click', function(){ setSorter('corong'); });
+        if (btnSorterPendorong) btnSorterPendorong.addEventListener('click', function(){ setSorter('pendorong'); });
+        if (btnSorterPintu) btnSorterPintu.addEventListener('click', function(){ setSorter('pintu'); });
+        updateFlow(); // isi daftar cara kerja bawaan (Talang V)
         rig.add(labelGroup);
 
         /* ===== Sampah untuk simulasi ===== */
@@ -1046,6 +1371,8 @@
           // klik komponen desain lain → pindah desain dulu supaya kelihatan
           if (id==='bin1' && design!=='satu') setDesign('satu');
           if ((id==='org'||id==='anorg'||id==='hcsr') && design!=='dua') setDesign('dua');
+          // klik mekanisme lain → pindah mekanisme dulu supaya kelihatan
+          if (typeof sorters !== 'undefined' && sorters[id] && sorter!==id) setSorter(id);
           clearHighlight();
           var p = null;
           PARTS.forEach(function(x){ if (x.id===id) p=x; });
@@ -1054,7 +1381,8 @@
           infoDesc.textContent = p.desc;
           infoWire.innerHTML = p.wire;
           for (var k in buttonsById) buttonsById[k].classList.toggle('sel', k===id);
-          var g = partGroups[id];
+          // sensor kelembapan: sorot salinan di mekanisme yang sedang aktif
+          var g = (id==='lembap' && typeof lembapBySorter !== 'undefined' && lembapBySorter[sorter]) ? lembapBySorter[sorter] : partGroups[id];
           if (g){
             g.traverse(function(o){
               if (o.isMesh && o.material && !Array.isArray(o.material) && o.material.emissive && typeof o.material.emissive.getHex==='function'){
@@ -1091,6 +1419,16 @@
             // lewati bagian desain yang sedang tidak tampil (kotak tersembunyi)
             if (pid==='bin1' && design!=='satu') continue;
             if ((pid==='org'||pid==='anorg'||pid==='hcsr') && design!=='dua') continue;
+            // lewati bagian mekanisme yang sedang tidak tampil (termasuk salinan sensornya)
+            var obj = hits[i].object, hiddenSorter = false;
+            while (obj){
+              if (typeof sorters !== 'undefined'){
+                for (var sk in sorters){ if (sorters[sk]===obj && sk!==sorter){ hiddenSorter = true; break; } }
+              }
+              if (hiddenSorter) break;
+              obj = obj.parent;
+            }
+            if (hiddenSorter) continue;
             selectPart(pid, false); break;
           }
         });
@@ -1171,11 +1509,25 @@
           trash.material.roughness = type==='org' ? 0.95 : 0.5;
           trash.position.set(0, 6.4, 0);
           trash.rotation.set(0,0,0);
+          var actOrg = {
+            talang: 'servo di belakang talang berputar ke 45°, talang miring ke Organik',
+            papan: 'servo memiringkan papan ke 45°, papan miring ke Organik',
+            corong: 'servo memiringkan moncong ke kiri, sampah keluar ke Organik',
+            pendorong: 'servo memutar bilah, bilah mendorong sampah ke Organik',
+            pintu: 'servo membuka pintu kiri, sampah jatuh ke Organik'
+          };
+          var actAnorg = {
+            talang: 'servo di belakang talang berputar ke 135°, talang miring ke Anorganik',
+            papan: 'servo memiringkan papan ke 135°, papan miring ke Anorganik',
+            corong: 'servo memiringkan moncong ke kanan, sampah keluar ke Anorganik',
+            pendorong: 'servo memutar bilah, bilah mendorong sampah ke Anorganik',
+            pintu: 'servo membuka pintu kanan, sampah jatuh ke Anorganik'
+          };
           if (type==='org'){
-            simBadge.textContent = 'Sensor membaca: BASAH (nilai 320 < 600) → servo di belakang talang berputar ke 45°, talang miring ke Organik';
+            simBadge.textContent = 'Sensor membaca: BASAH (nilai 320 < 600) → ' + (actOrg[sorter] || actOrg.talang);
             drawLCD('Sortir: Organik', 'Lembab: 320');
           } else {
-            simBadge.textContent = 'Sensor membaca: KERING (nilai 870 ≥ 600) → servo di belakang talang berputar ke 135°, talang miring ke Anorganik';
+            simBadge.textContent = 'Sensor membaca: KERING (nilai 870 ≥ 600) → ' + (actAnorg[sorter] || actAnorg.talang);
             drawLCD('Sortir: Anorgnk', 'Lembab: 870');
           }
           simBadge.classList.add('show');
@@ -1183,38 +1535,89 @@
         btnWet.addEventListener('click', function(){ startSim('org'); });
         btnDry.addEventListener('click', function(){ startSim('anorg'); });
 
+        /* Pose mekanisme kembali datar (dipakai saat tidak ada simulasi) */
+        function relaxSorters(){
+          talangPivot.rotation.z += (TALANG_DATAR - talangPivot.rotation.z) * 0.08;
+          papanPivot.rotation.z += (0 - papanPivot.rotation.z) * 0.08;
+          spoutPivot.rotation.z += (0 - spoutPivot.rotation.z) * 0.08;
+          wiperPivot.rotation.y += (0 - wiperPivot.rotation.y) * 0.08;
+          doorLPivot.rotation.z += (0 - doorLPivot.rotation.z) * 0.08;
+          doorRPivot.rotation.z += (0 - doorRPivot.rotation.z) * 0.08;
+        }
+        function resetSorterPose(){
+          talangPivot.rotation.z = 0;
+          papanPivot.rotation.z = 0;
+          spoutPivot.rotation.z = 0;
+          wiperPivot.rotation.y = 0;
+          doorLPivot.rotation.z = 0;
+          doorRPivot.rotation.z = 0;
+        }
+
         function simStep(now){
-          if (!sim) { talangPivot.rotation.z += (TALANG_DATAR - talangPivot.rotation.z) * 0.08; return; }
+          if (!sim) { relaxSorters(); return; }
           var t = (now - sim.start) / 1000;
           var dir = sim.type==='org' ? -1 : 1;
           var tiltTarget = sim.type==='org' ? TALANG_ORG : TALANG_ANORG;
           var halfX = design==='satu' ? 0.6 : 1.62;
           var binX = sim.type==='org' ? -halfX : halfX;
+          var restY = SORTER_REST_Y[sorter] || 4.22;
           if (t < 0.9){
-            // sampah jatuh dari atas ke talang
+            // sampah jatuh dari atas ke mekanisme
             var k = t / 0.9, e = 1 - Math.pow(1-k, 2);
-            trash.position.set(0, 6.4 - (6.4-4.22)*e, 0);
+            trash.position.set(0, 6.4 - (6.4-restY)*e, 0);
             trash.rotation.x = k * 2.2;
             talangPivot.rotation.z *= 0.9;
+            papanPivot.rotation.z *= 0.9;
+            spoutPivot.rotation.z *= 0.9;
+            wiperPivot.rotation.y *= 0.9;
+            doorLPivot.rotation.z *= 0.9;
+            doorRPivot.rotation.z *= 0.9;
           } else if (t < 1.7){
-            // jeda ukur kelembapan, sampah diam di lembah talang
-            trash.position.set(0, 4.22, 0);
+            // jeda ukur kelembapan, sampah diam di mekanisme
+            trash.position.set(0, restY, 0);
           } else if (t < 2.5){
-            // talang miring
+            // fase aksi: mekanisme bergerak sesuai caranya
             var k2 = (t-1.7)/0.8, e2 = k2*k2*(3-2*k2);
-            talangPivot.rotation.z = tiltTarget * e2;
-            trash.position.set(dir * 0.28 * e2, 4.22 - 0.12*e2, 0);
+            if (sorter==='papan'){
+              papanPivot.rotation.z = tiltTarget * e2;
+              trash.position.set(dir * 0.28 * e2, restY - 0.12*e2, 0);
+            } else if (sorter==='corong'){
+              spoutPivot.rotation.z = dir * 0.5 * e2;
+              trash.position.set(dir * 0.3 * e2, restY - 0.35*e2, 0);
+            } else if (sorter==='pendorong'){
+              wiperPivot.rotation.y = dir * 1.2 * e2;
+              trash.position.set(dir * 0.65 * e2, restY - 0.05*e2, 0);
+            } else if (sorter==='pintu'){
+              if (dir < 0) doorLPivot.rotation.z = -Math.PI/2 * e2;
+              else doorRPivot.rotation.z = Math.PI/2 * e2;
+              trash.position.set(dir * 0.2 * e2, restY - 0.3*e2, 0);
+            } else { // talang (bawaan, perilaku tidak diubah)
+              talangPivot.rotation.z = tiltTarget * e2;
+              trash.position.set(dir * 0.28 * e2, restY - 0.12*e2, 0);
+            }
           } else if (t < 3.3){
             // sampah meluncur & jatuh ke kotak
             var k3 = (t-2.5)/0.8;
-            trash.position.x = dir * (0.28 + (Math.abs(binX)-0.28) * k3);
-            trash.position.y = 4.1 - 1.6 * k3 * k3;
+            var sx = 0.28, sy = 4.1; // titik awal luncur (talang/papan)
+            if (sorter==='corong'){ sx = 0.3; sy = restY - 0.35; }
+            else if (sorter==='pendorong'){ sx = 0.65; sy = restY - 0.05; }
+            else if (sorter==='pintu'){ sx = 0.2; sy = restY - 0.3; }
+            trash.position.x = dir * (sx + (Math.abs(binX)-sx) * k3);
+            trash.position.y = sy - (sy - 2.5) * k3 * k3;
             trash.rotation.z = -dir * k3 * 3;
           } else if (t < 4.1){
             trash.visible = false;
-            talangPivot.rotation.z = tiltTarget * (1 - (t-3.3)/0.8);
+            // mekanisme kembali ke posisi diam
+            var fr = 1 - (t-3.3)/0.8;
+            if (sorter==='papan') papanPivot.rotation.z = tiltTarget * fr;
+            else if (sorter==='corong') spoutPivot.rotation.z = dir * 0.5 * fr;
+            else if (sorter==='pendorong') wiperPivot.rotation.y = dir * 1.2 * fr;
+            else if (sorter==='pintu'){
+              if (dir < 0) doorLPivot.rotation.z = -Math.PI/2 * fr;
+              else doorRPivot.rotation.z = Math.PI/2 * fr;
+            } else talangPivot.rotation.z = tiltTarget * fr;
           } else {
-            talangPivot.rotation.z = 0;
+            resetSorterPose();
             sim = null;
             btnWet.disabled = false; btnDry.disabled = false;
             simBadge.classList.remove('show');
@@ -1230,6 +1633,12 @@
             simStep(now);
             // flensa + jarum servo berputar persis seirama kemiringan talang
             if (typeof servoRotor !== 'undefined' && servoRotor) servoRotor.rotation.z = talangPivot.rotation.z;
+            // rotor servo mini tiap mekanisme ikut bagian yang digerakkannya
+            if (typeof papanRotor !== 'undefined' && papanRotor) papanRotor.rotation.z = papanPivot.rotation.z;
+            if (typeof spoutRotor !== 'undefined' && spoutRotor) spoutRotor.rotation.z = spoutPivot.rotation.z;
+            if (typeof wiperRotor !== 'undefined' && wiperRotor) wiperRotor.rotation.y = wiperPivot.rotation.y;
+            if (typeof doorLRotor !== 'undefined' && doorLRotor) doorLRotor.rotation.z = doorLPivot.rotation.z;
+            if (typeof doorRRotor !== 'undefined' && doorRRotor) doorRRotor.rotation.z = doorRPivot.rotation.z;
             // animasi explode halus
             explodeVal += (explodeTarget - explodeVal) * 0.09;
             if (Math.abs(explodeTarget - explodeVal) < 0.001) explodeVal = explodeTarget;
@@ -1244,6 +1653,13 @@
             renderer.render(scene, camera);
           } catch(err){ showErr(err.message); }
         }
+        /* Hook uji (dipakai smoke-test.js): baca status sorter/sim/sampah tanpa mengubah perilaku. */
+        window.__ecoBinTest = {
+          sorter: function(){ return sorter; },
+          design: function(){ return design; },
+          simActive: function(){ return !!sim; },
+          trash: function(){ return { x: trash.position.x, y: trash.position.y, visible: trash.visible }; }
+        };
         animate();
       })();
     

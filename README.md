@@ -1,10 +1,12 @@
 # Eco Bin 3D
 
-Model 3D interaktif tempat sampah pemilah otomatis **Eco Bin** (desain Talang V):
-sampah diletakkan di dalam talang V, sensor kelembapan membaca basah/kering,
-servo memutar talang, sampah basah jatuh ke kotak organik, sampah kering ke
-kotak anorganik. Model bisa diputar/di-zoom, dibongkar susunannya, dan
-menjalankan simulasi basah/kering. Dibuat untuk tugas Eco Technopreneurship.
+Model 3D interaktif tempat sampah pemilah otomatis **Eco Bin** (desain Talang V
+bawaan, plus 4 pilihan mekanisme lain: Papan Datar, Corong Putar, Lengan
+Pendorong, Pintu Ayun Ganda): sampah diletakkan di mekanisme pemilah, sensor
+kelembapan membaca basah/kering, servo menggerakkan mekanisme, sampah basah
+jatuh ke kotak organik, sampah kering ke kotak anorganik. Model bisa
+diputar/di-zoom, dibongkar susunannya, dan menjalankan simulasi basah/kering.
+Dibuat untuk tugas Eco Technopreneurship.
 
 Lihat langsung (GitHub Pages): https://khoirulanamid.github.io/Eco-Bin-3d/
 
