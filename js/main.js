@@ -439,7 +439,7 @@
           // rusuk vertikal penguat (depan & belakang)
           var ribMat = mat(0x363c45, 0.55, 0.05);
           binShellMats.push(ribMat);
-          [-2.05, -1.15, -0.28, 0.28, 1.15, 2.05].forEach(function(x){
+          [-2.05, -1.15, 1.15, 2.05].forEach(function(x){
             box(0.09, 2.1, 0.05, ribMat, x, 1.22, 0.845, g);
             box(0.09, 2.1, 0.05, ribMat, x, 1.22, -0.845, g);
           });
@@ -528,8 +528,8 @@
           gl2.rotation.y = -Math.PI/2; gl2.position.set(-2.3, 2.52, 0.45); g.add(gl2);
           // jendela intip + label tiap ruang (depan)
           [
-            { cx:-HX, fillH:0.62, fillY:0.72, fill:0x6d5136, lines:['ORGANIK'], bg:'#1e7a46', fg:'#ffffff' },
-            { cx: HX, fillH:0.82, fillY:0.82, fill:0x9aa0a4, lines:['ANORGANIK'], bg:'#e3b81c', fg:'#26220a' }
+            { cx:-HX, fillH:0.62, fillY:0.72, fill:0x6d5136, lines:['ORGANIK'], fg:'#4ade80' },
+            { cx: HX, fillH:0.82, fillY:0.82, fill:0x9aa0a4, lines:['ANORGANIK'], fg:'#facc15' }
           ].forEach(function(wd){
             var wx = wd.cx - 0.48;
             var winFrame = box(0.92, 1.3, 0.04, mat(0x2b2f2c, 0.45, 0.1), wx, 1.05, 0.9, g);
@@ -539,13 +539,9 @@
             winGlass.position.set(wx, 1.05, 0.925); g.add(winGlass);
             var winFill = box(0.72, wd.fillH, 0.02, mat(wd.fill, 0.95, 0), wx, wd.fillY, 0.918, g);
             winFill.castShadow = false;
-            var tex = labelTexture(wd.lines, wd.bg, wd.fg, '♻');
-            var lab = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.92),
-              new THREE.MeshStandardMaterial({ map:tex, roughness:0.6 }));
-            lab.position.set(wd.cx, 1.45, 0.948); lab.rotation.x = -0.045; g.add(lab);
-            [[-0.66,1.84],[0.66,1.84],[-0.66,1.06],[0.66,1.06]].forEach(function(p){
-              screwHead(g, wd.cx+p[0], p[1], 0.955, 0.032);
-            });
+            // label kecil di atas jendela: teks warna, latar gelap senada badan (satu kotak, bukan dua pelat warna)
+            var lab = textPlate(wd.lines, 0.9, 0.55, '#2b2f2c', wd.fg, null);
+            lab.position.set(wd.cx, 2.2, 0.93); g.add(lab);
           });
           // HC-SR04 tiap ruang (sisi atas dalam, menghadap ke bawah)
           [-HX, HX].forEach(function(cx){
