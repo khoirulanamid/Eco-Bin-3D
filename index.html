@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Eco Bin 3D — Rakit &amp; Simulasi Talang V</title>
+    <link rel="stylesheet" href="css/styles.css">
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <h1>Eco Bin 3D — Model Rakit Talang V</h1>
+        <p>Model 3D lengkap tempat sampah pemilah otomatis, kini diperjelas: label nama menempel di tiap bagian, kotak sampah bisa dibuat <b>tembus pandang</b> supaya tumpukan sampah dan sensor HC-SR04 di dalamnya kelihatan, dan servo MG90S digambar di ujung poros talang — lengkap dengan kopling, penunjuk sudut 45°/90°/135°, dan braketnya — supaya letak dan cara kerjanya langsung terbaca. Putar modelnya, bongkar susunannya, lalu coba simulasinya.</p>
+      </header>
+
+      <div class="layout">
+        <div>
+          <div class="stage" id="stage">
+            <div class="badge-sim" id="simBadge">Simulasi…</div>
+            <div class="errbox" id="errbox"></div>
+            <div class="hint">Seret untuk memutar · Cubit / scroll untuk zoom · Ketuk komponen untuk melihat keterangannya · Servo ada di belakang talang — putar model ke belakang atau tekan “Fokus Servo”</div>
+          </div>
+
+          <div class="controls" role="group" aria-label="Kontrol simulasi">
+            <button type="button" class="primary" id="btnWet"><span class="dot org"></span>Simulasi Sampah Basah → Organik</button>
+            <button type="button" class="warn" id="btnDry"><span class="dot anorg"></span>Simulasi Sampah Kering → Anorganik</button>
+            <button type="button" id="btnExplode" aria-pressed="false">Bongkar Susunan</button>
+            <button type="button" id="btnSpin" aria-pressed="false">Putar Otomatis</button>
+            <button type="button" id="btnReset">Atur Ulang Kamera</button>
+          </div>
+
+          <div class="controls view" role="group" aria-label="Kontrol kejelasan tampilan">
+            <button type="button" id="btnXray" aria-pressed="false">Lihat Isi Kotak (Tembus Pandang)</button>
+            <button type="button" id="btnLabels" aria-pressed="true">Label Bagian: Nyala</button>
+            <button type="button" id="btnFocusServo">Fokus Servo (Belakang Talang)</button>
+            <button type="button" id="btnFocusBins">Fokus Isi Kotak dari Atas</button>
+            <button type="button" id="btnBack">Lihat dari Belakang</button>
+          </div>
+
+          <section class="flow" aria-label="Cara kerja">
+            <h2>Cara kerja pemilahan</h2>
+            <ol>
+              <li>Sampah dijatuhkan ke <b>talang V</b> dan menyentuh <b>sensor kelembapan v1.2</b> yang terpasang di dasar talang.</li>
+              <li>Arduino membaca nilai analog sensor: <b class="org">basah (nilai &lt; 600) → organik</b>, <b class="anorg">kering → anorganik</b>.</li>
+              <li><b>Servo MG90S</b> memiringkan talang — 45° ke kotak organik, 135° ke kotak anorganik — dan sampah meluncur masuk.</li>
+              <li>Talang kembali datar (90°). <b>HC-SR04</b> di tiap kotak menjaga kapasitas: jarak sampah ≤ 5 cm berarti PENUH, ditampilkan di LCD.</li>
+            </ol>
+          </section>
+
+          <section class="detail" aria-label="Letak dan cara kerja servo">
+            <h2>Servo MG90S — letaknya di mana &amp; cara kerjanya</h2>
+            <p><b>Letak:</b> di <b>belakang talang V</b>, nempel pada tiang rangka belakang, tepat <b>segaris (satu sumbu) dengan poros talang</b>. Di model 3D, putar tampilan ke belakang atau tekan tombol <b>“Fokus Servo”</b> — servo terlihat sebagai kotak hitam berlabel oranye “MG90S” di ujung belakang poros, dipegang braket logam yang dibaut ke rangka.</p>
+            <ul>
+              <li><b>Poros keluaran servo menyambung langsung ke poros talang</b> lewat piringan kopling bulat yang dibaut (di model: cakram oranye di muka servo). Tidak ada tali atau roda gigi tambahan — servo memutar poros, poros memutar talang.</li>
+              <li><b>Jarum penunjuk di kopling ikut berputar</b> dan menunjuk skala sudut di belakangnya, jadi posisi talang bisa dibaca dari gerak servo. Jalankan simulasi: jarum dan talang bergerak bersamaan, dengan sudut yang sama.</li>
+              <li>Di rakitan asli urutannya dari depan ke belakang: <b>talang V → poros (as besi menembus 2 bantalan rangka) → kopling → servo → braket ke tiang rangka</b>.</li>
+              <li>Kabel servo keluar dari bawah badannya: <b>oranye = sinyal ke pin 6</b>, <b>merah = 5V</b>, <b>coklat = GND</b> — ketiganya turun ke breadboard/Arduino di depan.</li>
+            </ul>
+            <div class="angles" aria-label="Sudut servo">
+              <div><b>45°</b><span>Servo putar ke kiri — talang miring ke kotak ORGANIK (kiri), sampah basah meluncur masuk</span></div>
+              <div><b>90°</b><span>Posisi diam / datar — talang rata, siap menerima sampah berikutnya</span></div>
+              <div><b>135°</b><span>Servo putar ke kanan — talang miring ke kotak ANORGANIK (kanan), sampah kering meluncur masuk</span></div>
+            </div>
+            <p class="callout">Kenapa cuma 1 servo? Karena talang cuma butuh miring ke 2 arah. Satu servo di ujung poros sudah cukup untuk keduanya — lebih hemat dan kabelnya lebih sederhana daripada 2 tutup dengan 2 servo.</p>
+          </section>
+
+          <section class="detail" aria-label="Isi kotak sampah">
+            <h2>Di dalam kotak sampah ada apa?</h2>
+            <p>Tekan tombol <b>“Lihat Isi Kotak (Tembus Pandang)”</b>: dinding kedua kotak jadi transparan sehingga isinya kelihatan tanpa membuka model. Di dalamnya ada:</p>
+            <ul>
+              <li><b>Kantong plastik hitam</b> melapisi dinding dalam, menjuntai di bibir atas kotak.</li>
+              <li><b>Tumpukan sampah</b> — di kotak organik: sisa makanan, kulit pisang, dan daun; di kotak anorganik: botol plastik, kaleng, dan kertas kusut.</li>
+              <li><b>Sensor HC-SR04</b> di sisi atas dalam kotak, menghadap ke bawah. Di mode tembus pandang terlihat <b>kerucut sinar ultrasoniknya</b> memancar ke permukaan tumpukan: makin pendek jaraknya, makin penuh kotaknya; ≤ 5 cm = PENUH.</li>
+              <li><b>Garis ukur di sisi kotak</b> (25% – 50% – 75% – PENUH) untuk membaca ketinggian isi dari luar.</li>
+            </ul>
+            <p>Tombol <b>“Fokus Isi Kotak dari Atas”</b> mengarahkan kamera mengintip ke dalam kotak dari mulut atasnya.</p>
+          </section>
+        </div>
+
+        <aside class="panel" aria-label="Daftar komponen">
+          <h2>Komponen Lengkap</h2>
+          <p class="sub">Ketuk nama komponen untuk menyorotnya di model 3D.</p>
+          <ul class="parts" id="partsList"></ul>
+          <div class="info" id="infoBox">
+            <h3 id="infoTitle">Talang V</h3>
+            <p id="infoDesc"></p>
+            <p class="wire" id="infoWire"></p>
+          </div>
+        </aside>
+      </div>
+
+      <footer>Model ini gambar konsep interaktif untuk membantu perakitan — ukuran dan posisi disesuaikan dengan rancangan Eco Bin (2 kotak, 1 servo, sensor kelembapan kapasitif v1.2). Sebelum demo, kalibrasi ambang basah/kering lewat Serial Monitor: catat nilai talang kosong, sampah kering, dan sampah basah, lalu sesuaikan AMBANG_HADIR dan AMBANG_BASAH di kode Arduino.</footer>
+    </div>
+
+    <script src="vendor/three.min.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>
