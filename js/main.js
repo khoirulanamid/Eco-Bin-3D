@@ -39,7 +39,10 @@
             wire:'<b>Holder</b> → Vin/GND Arduino lewat saklar · Cek tegangan sebelum demo' },
           { id:'bread', no:'10', name:'Breadboard & Kabel Jumper', price:'sudah ada',
             desc:'Papan distribusi daya dan sinyal: rel 5V/GND untuk servo dan sensor-sensor, plus kabel jumper ke pin-pin Arduino sesuai daftar kabel di tiap komponen.',
-            wire:'Samakan semua <b>GND</b> (common ground) supaya bacaan sensor stabil' }
+            wire:'Samakan semua <b>GND</b> (common ground) supaya bacaan sensor stabil' },
+          { id:'bin1', no:'11', name:'Kotak Tunggal Bersekat', price:'wadah',
+            desc:'Satu kotak sampah saja, disekat di tengah jadi dua ruang: kiri ORGANIK (hijau) untuk sampah basah, kanan ANORGANIK (kuning) untuk sampah kering. Talang V tetap memiringkan sampah ke ruang yang tepat, dan tiap ruang punya sensor HC-SR04 sendiri untuk memantau kepenuhan. Lebih ringkas dari 2 kotak terpisah karena cuma butuh 1 wadah. Pilih desain ini lewat tombol “1 Kotak (Sekat Tengah)”.',
+            wire:'<b>HC-SR04 kiri (organik):</b> Trig pin 9 · Echo pin 10 · <b>HC-SR04 kanan (anorganik):</b> Trig pin 11 · Echo pin 12' }
         ];
 
         /* ---------- Bangun daftar komponen ---------- */
@@ -417,6 +420,169 @@
         });
         registerPart('hcsr', hcsrG, new THREE.Vector3(0, 1.15, 0.45));
 
+        /* ===== Kotak tunggal bersekat (desain 1 kotak) =====
+           Satu wadah lebar, disekat di tengah jadi 2 ruang: kiri ORGANIK
+           (hijau) untuk sampah basah, kanan ANORGANIK (kuning) untuk sampah
+           kering. Tiap ruang punya label, jendela intip, garis ukur,
+           tumpukan, dan HC-SR04 sendiri. */
+        function makeBinSingle(){
+          var g = new THREE.Group();
+          var HX = 1.15; // titik tengah tiap ruang (kiri -HX organik, kanan +HX anorganik)
+          // badan kotak lebar (satu wadah)
+          var body = taperedBox(4.6, 4.2, 1.85, 1.6, 2.5, mat(0x3a4048, 0.5, 0.05));
+          body.position.y = 1.25; g.add(body);
+          binShellMats.push(body.material);
+          // sekat tengah: dinding pemisah kedua ruang
+          var sekatMat = mat(0x23272b, 0.5, 0.05);
+          box(0.09, 2.5, 1.66, sekatMat, 0, 1.25, 0, g);
+          binShellMats.push(sekatMat);
+          // rusuk vertikal penguat (depan & belakang)
+          var ribMat = mat(0x363c45, 0.55, 0.05);
+          binShellMats.push(ribMat);
+          [-2.05, -1.15, -0.28, 0.28, 1.15, 2.05].forEach(function(x){
+            box(0.09, 2.1, 0.05, ribMat, x, 1.22, 0.845, g);
+            box(0.09, 2.1, 0.05, ribMat, x, 1.22, -0.845, g);
+          });
+          // rusuk samping kiri/kanan
+          [-0.45, 0.45].forEach(function(z){
+            box(0.05, 2.1, 0.09, ribMat, 2.18, 1.22, z, g);
+            box(0.05, 2.1, 0.09, ribMat, -2.18, 1.22, z, g);
+          });
+          // garis horizontal pemisah badan
+          box(4.35, 0.05, 1.68, ribMat, 0, 0.62, 0, g);
+          // alas + kaki
+          box(4.42, 0.12, 1.72, mat(0x2b2f2c, 0.6, 0.05), 0, 0.06, 0, g);
+          [[-2.0,-0.65],[0,-0.65],[2.0,-0.65],[-2.0,0.65],[0,0.65],[2.0,0.65]].forEach(function(p){
+            var foot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.07, 12), mat(0x17191c, 0.9, 0));
+            foot.position.set(p[0], -0.02, p[1]); g.add(foot);
+          });
+          // bibir atas + baut keliling
+          var rimMesh = box(4.76, 0.16, 2.02, mat(0x2b2f2c, 0.45, 0.1), 0, 2.56, 0, g);
+          binShellMats.push(rimMesh.material);
+          [[-2.2,0.85],[2.2,0.85],[-2.2,-0.85],[2.2,-0.85],[-1.15,0.85],[1.15,0.85],[-1.15,-0.85],[1.15,-0.85],[0,0.85],[0,-0.85]].forEach(function(p){
+            bolt(g, p[0], 2.66, p[1], 0.04);
+          });
+          // pegangan angkat di sisi luar kiri/kanan
+          [-2.36, 2.36].forEach(function(x){
+            var grip = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 8, 18, Math.PI), mat(0x2b2f2c, 0.5, 0.1));
+            grip.position.set(x, 2.05, 0); grip.rotation.z = x < 0 ? Math.PI/2 : -Math.PI/2; grip.rotation.y = Math.PI/2;
+            grip.castShadow = true; g.add(grip);
+          });
+          // kantong plastik hitam per ruang
+          [-HX, HX].forEach(function(cx){
+            var liner = taperedBox(2.05, 1.95, 1.68, 1.6, 0.34, mat(0x1d1f22, 0.85, 0));
+            liner.position.set(cx, 2.42, 0); g.add(liner);
+            binShellMats.push(liner.material);
+          });
+          // tumpukan isi per ruang
+          function pile(cx, color){
+            var p1 = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 10), mat(color, 0.95, 0));
+            p1.scale.set(1.02, 0.85, 0.82); p1.position.set(cx, 1.15, 0); g.add(p1);
+            var p2 = new THREE.Mesh(new THREE.SphereGeometry(0.78, 16, 10), mat(color, 0.95, 0));
+            p2.scale.set(1.0, 0.6, 0.8); p2.position.set(cx, 1.85, 0); g.add(p2);
+            var heap = new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 12), mat(color, 0.95, 0));
+            heap.scale.set(1.05, 0.38, 0.85); heap.position.set(cx, 2.3, 0);
+            heap.castShadow = true; g.add(heap);
+          }
+          pile(-HX, 0x6d5136); // organik (kiri)
+          pile(HX, 0x9aa0a4);  // anorganik (kanan)
+          // rongga dalam gelap (satu, selebar kotak)
+          var cavity = box(4.2, 0.1, 1.56, mat(0x101215, 0.95, 0), 0, 2.52, 0, g);
+          cavity.castShadow = false;
+          // isi khas ruang organik (kiri): kulit pisang, sisa makanan, daun
+          [-0.35, 0.05, 0.42].forEach(function(dx, i){
+            var peel = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 14, Math.PI*1.2), mat(0xe3c93a, 0.7, 0));
+            peel.position.set(-HX+dx, 2.56, -0.2 + i*0.22); peel.rotation.set(0.6, i*0.9, 0.4);
+            peel.castShadow = true; g.add(peel);
+          });
+          [[-0.15,0.3],[0.3,-0.35]].forEach(function(p){
+            var lump = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 0), mat(0x8a6a3d, 0.95, 0));
+            lump.position.set(-HX+p[0], 2.55, p[1]); lump.castShadow = true; g.add(lump);
+          });
+          var leaf = box(0.34, 0.02, 0.2, mat(0x5d7d2e, 0.9, 0), -HX+0.12, 2.58, 0.05, g);
+          leaf.rotation.y = 0.6;
+          // isi khas ruang anorganik (kanan): botol, kaleng, kertas kusut
+          var bottle = new THREE.Group();
+          var bb2 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.5, 14), mat(0xbfd9e8, 0.25, 0, { transparent:true, opacity:0.75 }));
+          bb2.castShadow = true; bottle.add(bb2);
+          var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.09, 0.14, 12), mat(0xbfd9e8, 0.25, 0, { transparent:true, opacity:0.75 }));
+          neck.position.y = 0.32; bottle.add(neck);
+          var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.06, 12), mat(0xc22e2e, 0.5, 0));
+          cap.position.y = 0.41; bottle.add(cap);
+          bottle.position.set(HX-0.3, 2.52, 0.15); bottle.rotation.z = Math.PI/2 - 0.15; bottle.rotation.y = 0.5;
+          g.add(bottle);
+          var can = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.24, 14), mat(0xc9ced4, 0.35, 0.85));
+          can.position.set(HX+0.35, 2.5, -0.3); can.rotation.z = 0.25; can.castShadow = true; g.add(can);
+          var paper = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 0), mat(0xe8e4da, 0.95, 0));
+          paper.position.set(HX+0.15, 2.56, 0.3); paper.castShadow = true; g.add(paper);
+          // garis ukur di sisi luar kiri & kanan
+          [-2.28, 2.28].forEach(function(gx){
+            box(0.03, 2.2, 0.3, mat(0xffffff, 0.5, 0, { transparent:true, opacity:0.35 }), gx, 1.3, 0.45, g);
+            [0.55, 1.15, 1.75, 2.3].forEach(function(gy){
+              box(0.035, 0.035, 0.22, mat(0xffffff, 0.6, 0), gx, gy, 0.45, g);
+            });
+          });
+          var gl1 = textPlate(['ISI'], 0.5, 0.16, '#2b2f2c', '#ffffff', null);
+          gl1.rotation.y = Math.PI/2; gl1.position.set(2.3, 2.52, 0.45); g.add(gl1);
+          var gl2 = textPlate(['ISI'], 0.5, 0.16, '#2b2f2c', '#ffffff', null);
+          gl2.rotation.y = -Math.PI/2; gl2.position.set(-2.3, 2.52, 0.45); g.add(gl2);
+          // jendela intip + label tiap ruang (depan)
+          [
+            { cx:-HX, fillH:0.62, fillY:0.72, fill:0x6d5136, lines:['ORGANIK'], bg:'#1e7a46', fg:'#ffffff' },
+            { cx: HX, fillH:0.82, fillY:0.82, fill:0x9aa0a4, lines:['ANORGANIK'], bg:'#e3b81c', fg:'#26220a' }
+          ].forEach(function(wd){
+            var wx = wd.cx - 0.48;
+            var winFrame = box(0.92, 1.3, 0.04, mat(0x2b2f2c, 0.45, 0.1), wx, 1.05, 0.9, g);
+            binShellMats.push(winFrame.material);
+            var winGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 1.16),
+              new THREE.MeshPhysicalMaterial({ color:0xcfe8ef, roughness:0.08, metalness:0, transparent:true, opacity:0.28, side:THREE.DoubleSide }));
+            winGlass.position.set(wx, 1.05, 0.925); g.add(winGlass);
+            var winFill = box(0.72, wd.fillH, 0.02, mat(wd.fill, 0.95, 0), wx, wd.fillY, 0.918, g);
+            winFill.castShadow = false;
+            var tex = labelTexture(wd.lines, wd.bg, wd.fg, '♻');
+            var lab = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.92),
+              new THREE.MeshStandardMaterial({ map:tex, roughness:0.6 }));
+            lab.position.set(wd.cx, 1.45, 0.948); lab.rotation.x = -0.045; g.add(lab);
+            [[-0.66,1.84],[0.66,1.84],[-0.66,1.06],[0.66,1.06]].forEach(function(p){
+              screwHead(g, wd.cx+p[0], p[1], 0.955, 0.032);
+            });
+          });
+          // HC-SR04 tiap ruang (sisi atas dalam, menghadap ke bawah)
+          [-HX, HX].forEach(function(cx){
+            var hs = makeHCSR(); hs.position.set(cx, 2.62, 0.72); hs.rotation.x = 0.5; g.add(hs);
+            box(0.1, 0.34, 0.1, mat(0x555b60,0.5,0.4), cx, 2.5, 0.86, g);
+            var beam = new THREE.Mesh(new THREE.ConeGeometry(0.62, 1.15, 20, 1, true),
+              new THREE.MeshBasicMaterial({ color:0x53b7e8, transparent:true, opacity:0.16, side:THREE.DoubleSide, depthWrite:false }));
+            beam.position.set(cx, 1.95, 0.45); beam.rotation.x = Math.PI + 0.35; g.add(beam);
+            var beamRing = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.015, 6, 24),
+              new THREE.MeshBasicMaterial({ color:0x53b7e8, transparent:true, opacity:0.35 }));
+            beamRing.position.set(cx, 1.48, 0.26); beamRing.rotation.x = Math.PI/2 - 0.35; g.add(beamRing);
+          });
+          return g;
+        }
+
+        var bin1G = makeBinSingle();
+        bin1G.position.set(0, 0.18, 0);
+        registerPart('bin1', bin1G, new THREE.Vector3(0, 0.35, 0));
+        bin1G.visible = false; // desain 2 kotak aktif bawaan
+
+        /* ---------- Pilih desain kotak (2 kotak / 1 kotak bersekat) ---------- */
+        var design = 'dua';
+        var btnDesign2 = document.getElementById('btnDesign2');
+        var btnDesign1 = document.getElementById('btnDesign1');
+        function setDesign(d){
+          design = d;
+          var dua = d==='dua';
+          orgG.visible = dua; anorgG.visible = dua; hcsrG.visible = dua;
+          bin1G.visible = !dua;
+          if (typeof cableHcsr2G !== 'undefined' && cableHcsr2G) cableHcsr2G.visible = dua;
+          if (typeof cableHcsr1G !== 'undefined' && cableHcsr1G) cableHcsr1G.visible = !dua;
+          if (btnDesign2) btnDesign2.setAttribute('aria-pressed', dua ? 'true' : 'false');
+          if (btnDesign1) btnDesign1.setAttribute('aria-pressed', !dua ? 'true' : 'false');
+        }
+        if (btnDesign2) btnDesign2.addEventListener('click', function(){ setDesign('dua'); });
+        if (btnDesign1) btnDesign1.addEventListener('click', function(){ setDesign('satu'); });
+
         /* ===== Rangka penyangga talang ===== */
         var frameG = new THREE.Group();
         var frameMat = mat(0x707880, 0.35, 0.8);
@@ -750,8 +916,15 @@
         var cableG = new THREE.Group();
         cableG.add(tube([[0.15,3.78,-1.9],[0.9,2.6,-1.2],[1.6,0.7,0.9],[2.0,0.45,1.15]], 0xc22e2e));       // servo -> arduino
         cableG.add(tube([[0.1,4.25,0.2],[0.7,3.4,0.9],[0.8,1.2,1.3],[0.85,0.35,1.4]], 0xe8b400));        // sensor lembap -> breadboard
-        cableG.add(tube([[-1.62,2.7,0.8],[-1.2,1.6,1.2],[-0.2,0.6,1.6],[0.6,0.4,1.5]], 0x2266cc));      // HC-SR04 org
-        cableG.add(tube([[1.62,2.7,0.8],[1.3,1.7,1.25],[1.9,0.6,1.35],[2.05,0.45,1.3]], 0x2266cc));      // HC-SR04 anorg
+        var cableHcsr2G = new THREE.Group(); // kabel HC-SR04 desain 2 kotak (sensor di ±1.62)
+        cableHcsr2G.add(tube([[-1.62,2.7,0.8],[-1.2,1.6,1.2],[-0.2,0.6,1.6],[0.6,0.4,1.5]], 0x2266cc));      // HC-SR04 org
+        cableHcsr2G.add(tube([[1.62,2.7,0.8],[1.3,1.7,1.25],[1.9,0.6,1.35],[2.05,0.45,1.3]], 0x2266cc));      // HC-SR04 anorg
+        cableG.add(cableHcsr2G);
+        var cableHcsr1G = new THREE.Group(); // kabel HC-SR04 desain 1 kotak (sensor di ±1.15)
+        cableHcsr1G.add(tube([[-1.15,2.7,0.8],[-0.9,1.6,1.2],[-0.2,0.6,1.6],[0.6,0.4,1.5]], 0x2266cc));      // HC-SR04 org
+        cableHcsr1G.add(tube([[1.15,2.7,0.8],[1.0,1.7,1.25],[1.9,0.6,1.35],[2.05,0.45,1.3]], 0x2266cc));      // HC-SR04 anorg
+        cableHcsr1G.visible = false;
+        cableG.add(cableHcsr1G);
         cableG.add(tube([[0,0.9,1.9],[0.4,0.5,1.6],[1.2,0.4,1.45],[1.9,0.4,1.3]], 0x2b2f2c));            // LCD -> arduino
         cableG.add(tube([[-1.8,0.45,1.3],[-0.9,0.3,1.5],[0.4,0.3,1.5],[1.5,0.35,1.4]], 0xc22e2e));       // daya
         // trio kabel servo: oranye (sinyal pin 6), merah (5V), coklat (GND) — berdampingan
@@ -761,8 +934,10 @@
         cableG.add(tube([[0.16,4.3,0.25],[0.75,3.45,0.95],[0.9,1.25,1.35],[0.95,0.38,1.45]], 0xc22e2e, 0.018));
         cableG.add(tube([[0.0,4.28,0.3],[0.6,3.35,1.0],[0.7,1.15,1.4],[0.75,0.33,1.5]], 0x1c1f24, 0.018));
         // bundel 4 kabel HC-SR04 anorganik (merah, oranye trig, hijau echo, hitam)
-        cableG.add(tube([[1.56,2.72,0.85],[1.25,1.75,1.3],[1.85,0.65,1.4],[2.0,0.5,1.35]], 0xe8641c, 0.016));
-        cableG.add(tube([[1.68,2.72,0.85],[1.35,1.8,1.32],[1.95,0.7,1.42],[2.1,0.52,1.36]], 0x2e9e5b, 0.016));
+        cableHcsr2G.add(tube([[1.56,2.72,0.85],[1.25,1.75,1.3],[1.85,0.65,1.4],[2.0,0.5,1.35]], 0xe8641c, 0.016));
+        cableHcsr2G.add(tube([[1.68,2.72,0.85],[1.35,1.8,1.32],[1.95,0.7,1.42],[2.1,0.52,1.36]], 0x2e9e5b, 0.016));
+        cableHcsr1G.add(tube([[1.09,2.72,0.85],[1.0,1.75,1.3],[1.85,0.65,1.4],[2.0,0.5,1.35]], 0xe8641c, 0.016));
+        cableHcsr1G.add(tube([[1.21,2.72,0.85],[1.1,1.8,1.32],[1.95,0.7,1.42],[2.1,0.52,1.36]], 0x2e9e5b, 0.016));
         // bundel LCD I2C: SDA putih, SCL abu, VCC merah, GND hitam
         cableG.add(tube([[0.06,0.95,1.92],[0.45,0.55,1.62],[1.25,0.45,1.48],[1.95,0.45,1.32]], 0xf2f2ee, 0.016));
         cableG.add(tube([[-0.06,0.92,1.95],[0.35,0.5,1.65],[1.15,0.38,1.5],[1.85,0.38,1.34]], 0x8f979e, 0.016));
@@ -853,6 +1028,9 @@
         }
         function selectPart(id, focus){
           selectedId = id;
+          // klik komponen desain lain → pindah desain dulu supaya kelihatan
+          if (id==='bin1' && design!=='satu') setDesign('satu');
+          if ((id==='org'||id==='anorg'||id==='hcsr') && design!=='dua') setDesign('dua');
           clearHighlight();
           var p = null;
           PARTS.forEach(function(x){ if (x.id===id) p=x; });
@@ -894,7 +1072,11 @@
           var hits = ray.intersectObjects(rig.children, true);
           for (var i=0;i<hits.length;i++){
             var pid = hits[i].object.userData.partId;
-            if (pid){ selectPart(pid, false); break; }
+            if (!pid) continue;
+            // lewati bagian desain yang sedang tidak tampil (kotak tersembunyi)
+            if (pid==='bin1' && design!=='satu') continue;
+            if ((pid==='org'||pid==='anorg'||pid==='hcsr') && design!=='dua') continue;
+            selectPart(pid, false); break;
           }
         });
 
@@ -991,7 +1173,8 @@
           var t = (now - sim.start) / 1000;
           var dir = sim.type==='org' ? -1 : 1;
           var tiltTarget = sim.type==='org' ? TALANG_ORG : TALANG_ANORG;
-          var binX = sim.type==='org' ? -1.62 : 1.62;
+          var halfX = design==='satu' ? 1.15 : 1.62;
+          var binX = sim.type==='org' ? -halfX : halfX;
           if (t < 0.9){
             // sampah jatuh dari atas ke talang
             var k = t / 0.9, e = 1 - Math.pow(1-k, 2);
