@@ -612,38 +612,38 @@
         var talangPivot = new THREE.Group();
         talangPivot.position.set(0, 4.12, 0);
         var acrylic = new THREE.MeshPhysicalMaterial({ color:0x9fc6e8, roughness:0.15, metalness:0, transparent:true, opacity:0.55, side:THREE.DoubleSide });
-        var plateGeo = new THREE.BoxGeometry(1.16, 0.05, 1.7);
+        var plateGeo = new THREE.BoxGeometry(0.93, 0.05, 1.7);
         var plateL = new THREE.Mesh(plateGeo, acrylic);
-        plateL.position.set(-0.39, 0.2, 0); plateL.rotation.z = -0.62;
+        plateL.position.set(-0.31, 0.16, 0); plateL.rotation.z = -0.62;
         plateL.castShadow = true; talangPivot.add(plateL);
         var plateR = new THREE.Mesh(plateGeo, acrylic);
-        plateR.position.set(0.39, 0.2, 0); plateR.rotation.z = 0.62;
+        plateR.position.set(0.31, 0.16, 0); plateR.rotation.z = 0.62;
         plateR.castShadow = true; talangPivot.add(plateR);
         // lis tepi aluminium di ujung luar tiap pelat + sekrup pelat
         var trimMat = mat(0x8f979e, 0.3, 0.85);
         [-1, 1].forEach(function(s){
-          var trim = box(0.06, 0.09, 1.74, trimMat, s*0.86, 0.54, 0, talangPivot);
+          var trim = box(0.06, 0.09, 1.74, trimMat, s*0.71, 0.41, 0, talangPivot);
           trim.rotation.z = s * 0.62; // sejajar kemiringan pelatnya
           // 3 sekrup di sepanjang tiap pelat
           [-0.6, 0, 0.6].forEach(function(z){
             var sc = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.03, 10), darkBoltMat);
-            sc.position.set(s*0.41, 0.25, z); sc.rotation.z = s<0 ? -0.62 : 0.62;
+            sc.position.set(s*0.33, 0.2, z); sc.rotation.z = s<0 ? -0.62 : 0.62;
             talangPivot.add(sc);
           });
         });
         // tulang penguat di bawah lembah V
-        var spine = box(0.11, 0.09, 1.7, mat(0x5b636b, 0.4, 0.7), 0, -0.12, 0, talangPivot);
+        var spine = box(0.08, 0.07, 1.7, mat(0x5b636b, 0.4, 0.7), 0, -0.1, 0, talangPivot);
         // garis ukur sudut di dinding samping (busur kecil penanda 45°/90°/135°)
         [-0.845, 0.845].forEach(function(z){
           [0.785, 0, -0.785].forEach(function(a){
-            var tick = box(0.03, 0.12, 0.012, mat(0x2b2f2c, 0.6, 0), Math.sin(a)*0.47, Math.cos(a)*0.47 - 0.015, z, talangPivot);
+            var tick = box(0.03, 0.1, 0.012, mat(0x2b2f2c, 0.6, 0), Math.sin(a)*0.37, Math.cos(a)*0.37 - 0.012, z, talangPivot);
             tick.rotation.z = -a;
           });
         });
         // dinding samping talang (pengaman depan-belakang), mengikuti profil V
         [-0.83, 0.83].forEach(function(z){
           var wallGeo = new THREE.BufferGeometry();
-          var wv = new Float32Array([-0.94,0.54,z, 0.94,0.54,z, 0,-0.11,z]);
+          var wv = new Float32Array([-0.75,0.43,z, 0.75,0.43,z, 0,-0.08,z]);
           wallGeo.setAttribute('position', new THREE.BufferAttribute(wv,3));
           wallGeo.setIndex([0,1,2]); wallGeo.computeVertexNormals();
           var wall = new THREE.Mesh(wallGeo, new THREE.MeshPhysicalMaterial({ color:0x9fc6e8, roughness:0.2, transparent:true, opacity:0.35, side:THREE.DoubleSide }));
@@ -979,7 +979,7 @@
           labelGroup.add(line);
           return { sp:sp, line:line };
         }
-        addLabel('TALANG V', '#53b7e8', [0, 5.75, 0.3], [0, 4.7, 0]);
+        addLabel('TALANG V', '#53b7e8', [0, 5.75, 0.3], [0, 4.55, 0]);
         addLabel('Sensor Lembap v1.2', '#37d67a', [2.35, 5.15, 0.7], [0.1, 4.15, 0]);
         addLabel('SERVO MG90S', '#e8641c', [-1.15, 5.35, -2.3], [0, 4.12, -1.55]);
         var lblOrg = addLabel('ORGANIK', '#2e9e5b', [-1.62, 3.75, 0.9], [-1.62, 2.7, 0.3]);
