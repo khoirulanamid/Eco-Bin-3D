@@ -551,8 +551,8 @@
             winGlass.position.set(wx, 1.05, 0.925); g.add(winGlass);
             var winFill = box(0.6, wd.fillH, 0.02, mat(wd.fill, 0.95, 0), wx, wd.fillY, 0.918, g);
             winFill.castShadow = false;
-            // label kecil di atas jendela: teks warna, latar gelap senada badan (satu kotak, bukan dua pelat warna)
-            var lab = textPlate(wd.lines, 0.75, 0.45, '#2b2f2c', wd.fg, null);
+            // label besar di atas jendela: tulisan ORGANIK / ANORGANIK jelas terbaca di depan tiap ruang
+            var lab = textPlate(wd.lines, 1.0, 0.55, '#2b2f2c', wd.fg, null);
             lab.position.set(wd.cx, 2.2, 0.93); g.add(lab);
           });
           // HC-SR04 tiap ruang (sisi atas dalam, menghadap ke bawah)
