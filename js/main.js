@@ -1354,7 +1354,18 @@
         function resize(){
           var w = stage.clientWidth, h = stage.clientHeight;
           renderer.setSize(w, h, false);
-          camera.aspect = w/h; camera.updateProjectionMatrix();
+          camera.aspect = w/h;
+          /* Responsif: di layar tegak (HP) bidang pandang horizontal menyempit,
+             jadi naikkan FOV supaya seluruh model muat tanpa terpotong di kiri-kanan.
+             Setengah lebar model + margin ~3.2 pada jarak kamera ~11.2. */
+          var baseFov = 42, fov = baseFov;
+          if (camera.aspect < 0.8){
+            fov = 2 * Math.atan(0.286 / camera.aspect) * 180 / Math.PI;
+            fov = Math.min(fov, 70);
+            fov = Math.max(fov, baseFov);
+          }
+          camera.fov = fov;
+          camera.updateProjectionMatrix();
         }
         window.addEventListener('resize', resize);
         resize();
